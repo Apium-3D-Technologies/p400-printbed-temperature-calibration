@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="de">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Apium Printbed Gain/Offset Calculator</title>
+        <style>
+            body {
+                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+                background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+                color: #ffffff;
+                margin: 0;
+                padding: 20px;
+                line-height: 1.6;
+                min-height: 100vh;
+            }
+
+            .container {
+                max-width: 900px;
+                margin: 0 auto;
+                background: rgba(45, 45, 45, 0.95);
+                border-radius: 16px;
+                padding: 30px;
+                box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            h1 {
+                text-align: center;
+                background: linear-gradient(135deg, #f44336, #d32f2f);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+                margin-bottom: 30px;
+                font-size: 2.5em;
+                font-weight: 700;
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            }
+
+            .input-section {
+                background: linear-gradient(135deg, #3a3a3a, #404040);
+                border-radius: 12px;
+                padding: 25px;
+                margin-bottom: 25px;
+                border: 1px solid rgba(244, 67, 54, 0.3);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            }
+
+            .measurement-group {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 25px;
+                margin-bottom: 25px;
+            }
+
+            .input-group {
+                display: flex;
+                flex-direction: column;
+            }
+
+            label {
+                font-weight: 600;
+                margin-bottom: 10px;
+                color: #e8e8e8;
+                font-size: 1em;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            input[type="number"] {
+                padding: 15px;
+                border: 2px solid transparent;
+                border-radius: 8px;
+                background: linear-gradient(135deg, #505050, #454545);
+                color: #ffffff;
+                font-size: 16px;
+                font-weight: 500;
+                transition: all 0.3s ease;
+                box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+            }
+
+            input[type="number"]:focus {
+                outline: none;
+                border-color: #f44336;
+                box-shadow:
+                    0 0 0 3px rgba(244, 67, 54, 0.2),
+                    inset 0 2px 4px rgba(0, 0, 0, 0.2);
+                transform: translateY(-1px);
+            }
+
+            input[type="number"]:hover {
+                background: linear-gradient(135deg, #555555, #4a4a4a);
+            }
+
+            .results-section {
+                background: linear-gradient(135deg, #3a3a3a, #404040);
+                border-radius: 12px;
+                padding: 25px;
+                border: 1px solid rgba(33, 150, 243, 0.3);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            }
+
+            .result-item {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 15px 0;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .result-item:last-child {
+                border-bottom: none;
+            }
+
+            .result-label {
+                font-weight: 600;
+                color: #e8e8e8;
+                font-size: 1.1em;
+            }
+
+            .result-value {
+                font-family: "Courier New", monospace;
+                font-size: 1.3em;
+                font-weight: bold;
+                color: #f44336;
+                background: linear-gradient(135deg, #2a2a2a, #353535);
+                padding: 10px 15px;
+                border-radius: 8px;
+                min-width: 120px;
+                text-align: center;
+                border: 1px solid rgba(244, 67, 54, 0.3);
+            }
+
+            .result-value.grayed {
+                color: #888888;
+                border: 1px solid rgba(136, 136, 136, 0.3);
+            }
+
+            .result-item-with-copy {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 15px 0;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .result-content {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .copy-button {
+                background: linear-gradient(135deg, #f44336, #d32f2f);
+                border: none;
+                border-radius: 6px;
+                color: white;
+                padding: 8px 12px;
+                font-size: 0.9em;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            }
+
+            .copy-button:hover {
+                background: linear-gradient(135deg, #d32f2f, #c62828);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            }
+
+            .copy-button:active {
+                transform: translateY(0);
+            }
+
+            .copy-feedback {
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: linear-gradient(135deg, #4caf50, #45a049);
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-weight: 600;
+                z-index: 1001;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+                pointer-events: none;
+            }
+
+            .copy-feedback.show {
+                opacity: 1;
+            }
+
+            .formula-section {
+                background: linear-gradient(135deg, #3a3a3a, #404040);
+                border-radius: 12px;
+                padding: 0;
+                margin-top: 25px;
+                border: 1px solid rgba(255, 152, 0, 0.3);
+                box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+                overflow: hidden;
+            }
+
+            .formula-header {
+                padding: 20px 25px;
+                cursor: pointer;
+                user-select: none;
+                transition: background 0.3s ease;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .formula-header:hover {
+                background: rgba(255, 152, 0, 0.1);
+            }
+
+            .formula-content {
+                padding: 0 25px;
+                max-height: 0;
+                overflow: hidden;
+                transition: all 0.3s ease;
+            }
+
+            .formula-content.expanded {
+                max-height: 300px;
+                padding: 20px 25px;
+            }
+
+            .formula-toggle {
+                font-size: 1.2em;
+                font-weight: bold;
+                transition: transform 0.3s ease;
+                color: #ff9800;
+            }
+
+            .formula-toggle.expanded {
+                transform: rotate(180deg);
+            }
+
+            .formula {
+                font-family: "Courier New", monospace;
+                background: linear-gradient(135deg, #2a2a2a, #353535);
+                padding: 15px;
+                border-radius: 8px;
+                margin: 12px 0;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                font-size: 1.1em;
+                font-weight: 500;
+            }
+
+            .section-title {
+                font-size: 1.4em;
+                font-weight: 700;
+                margin-bottom: 20px;
+                background: linear-gradient(135deg, #f44336, #d32f2f);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+
+            @media (max-width: 600px) {
+                .measurement-group {
+                    grid-template-columns: 1fr;
+                }
+
+                .container {
+                    padding: 20px;
+                    margin: 10px;
+                }
+
+                h1 {
+                    font-size: 2em;
+                }
+            }
+
+            .correction-note {
+                background: linear-gradient(135deg, #2a2a2a, #353535);
+                border: 1px solid rgba(255, 193, 7, 0.3);
+                border-radius: 8px;
+                padding: 15px;
+                margin-top: 15px;
+                font-size: 0.95em;
+                color: #e8e8e8;
+                position: relative;
+            }
+
+            .correction-note::before {
+                content: "⚠️";
+                font-size: 1.2em;
+                margin-right: 8px;
+            }
+
+            .calculation-indicator {
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 10px 20px;
+                background: linear-gradient(135deg, #f44336, #d32f2f);
+                border-radius: 25px;
+                font-weight: 600;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+                z-index: 1000;
+            }
+
+            .calculation-indicator.show {
+                opacity: 1;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="copy-feedback" id="copyFeedback">Copied to clipboard!</div>
+        <div class="calculation-indicator" id="calcIndicator">
+            Calculating...
+        </div>
+
+        <div class="container">
+            <h1>Apium Printbed Gain/Offset Calculator</h1>
+
+            <div class="input-section">
+                <div class="section-title">Temperature Measurements</div>
+
+                <div class="measurement-group">
+                    <div class="input-group">
+                        <label for="target1">Target Temperature 1 (°C)</label>
+                        <input
+                            type="number"
+                            id="target1"
+                            value="200"
+                            step="0.1"
+                        />
+                    </div>
+                    <div class="input-group">
+                        <label for="measured1"
+                            >Measured Temperature 1 (°C)</label
+                        >
+                        <input
+                            type="number"
+                            id="measured1"
+                            step="0.1"
+                            placeholder="Enter measured value"
+                        />
+                    </div>
+                </div>
+
+                <div class="measurement-group">
+                    <div class="input-group">
+                        <label for="target2">Target Temperature 2 (°C)</label>
+                        <input
+                            type="number"
+                            id="target2"
+                            value="450"
+                            step="0.1"
+                        />
+                    </div>
+                    <div class="input-group">
+                        <label for="measured2"
+                            >Measured Temperature 2 (°C)</label
+                        >
+                        <input
+                            type="number"
+                            id="measured2"
+                            step="0.1"
+                            placeholder="Enter measured value"
+                        />
+                    </div>
+                </div>
+
+                <div class="correction-note">
+                    <strong>Note:</strong> A gain correction of -0.096 will be
+                    subtracted from the calculated gain value.
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="section-title">Calculated Results</div>
+
+                <div class="result-item">
+                    <span class="result-label">Raw Gain:</span>
+                    <span class="result-value grayed" id="rawGain">-</span>
+                </div>
+
+                <div class="result-item-with-copy">
+                    <span class="result-label">Corrected Gain:</span>
+                    <div class="result-content">
+                        <span class="result-value" id="correctedGain">-</span>
+                        <button
+                            class="copy-button"
+                            onclick="copyToClipboard('correctedGain')"
+                        >
+                            Copy
+                        </button>
+                    </div>
+                </div>
+
+                <div class="result-item-with-copy">
+                    <span class="result-label">Offset:</span>
+                    <div class="result-content">
+                        <span class="result-value" id="offset">-</span>
+                        <button
+                            class="copy-button"
+                            onclick="copyToClipboard('offset')"
+                        >
+                            Copy
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="formula-section">
+                <div
+                    class="formula-header"
+                    onclick="toggleFormulas()"
+                    onkeydown="handleFormulaKeydown(event)"
+                    tabindex="0"
+                    role="button"
+                    aria-expanded="false"
+                    aria-controls="formulaContent"
+                >
+                    <div class="section-title">Linear Regression Formulas</div>
+                    <span class="formula-toggle" id="formulaToggle">▼</span>
+                </div>
+                <div
+                    class="formula-content"
+                    id="formulaContent"
+                    aria-hidden="true"
+                >
+                    <div class="formula">
+                        Gain = (Measured₂ - Measured₁) / (Target₂ - Target₁)
+                    </div>
+                    <div class="formula">
+                        Offset = Measured₁ - (Gain × Target₁)
+                    </div>
+                    <div class="formula">Corrected Gain = Raw Gain - 0.096</div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Gain correction constant
+            const GAIN_CORRECTION = 0;
+
+            // Get all input elements
+            const inputs = {
+                target1: document.getElementById("target1"),
+                measured1: document.getElementById("measured1"),
+                target2: document.getElementById("target2"),
+                measured2: document.getElementById("measured2"),
+            };
+
+            // Get result elements
+            const results = {
+                rawGain: document.getElementById("rawGain"),
+                correctedGain: document.getElementById("correctedGain"),
+                offset: document.getElementById("offset"),
+            };
+
+            const calcIndicator = document.getElementById("calcIndicator");
+            const copyFeedback = document.getElementById("copyFeedback");
+
+            // Show calculation indicator
+            function showCalculationIndicator() {
+                calcIndicator.classList.add("show");
+                setTimeout(() => {
+                    calcIndicator.classList.remove("show");
+                }, 1000);
+            }
+
+            // Copy to clipboard function
+            function copyToClipboard(elementId) {
+                const element = document.getElementById(elementId);
+                const value = element.textContent;
+
+                if (value === "-" || value === "Error") {
+                    return;
+                }
+
+                navigator.clipboard
+                    .writeText(value)
+                    .then(() => {
+                        showCopyFeedback();
+                    })
+                    .catch((err) => {
+                        // Fallback for older browsers
+                        const textArea = document.createElement("textarea");
+                        textArea.value = value;
+                        document.body.appendChild(textArea);
+                        textArea.select();
+                        document.execCommand("copy");
+                        document.body.removeChild(textArea);
+                        showCopyFeedback();
+                    });
+            }
+
+            // Show copy feedback
+            function showCopyFeedback() {
+                copyFeedback.classList.add("show");
+                setTimeout(() => {
+                    copyFeedback.classList.remove("show");
+                }, 2000);
+            }
+
+            // Toggle formulas section
+            function toggleFormulas() {
+                const content = document.getElementById("formulaContent");
+                const toggle = document.getElementById("formulaToggle");
+                const header = document.querySelector(".formula-header");
+
+                const isExpanded = content.classList.contains("expanded");
+
+                content.classList.toggle("expanded");
+                toggle.classList.toggle("expanded");
+
+                // Update aria attributes
+                header.setAttribute("aria-expanded", !isExpanded);
+                content.setAttribute("aria-hidden", isExpanded);
+            }
+
+            // Handle keyboard events for formula toggle
+            function handleFormulaKeydown(event) {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggleFormulas();
+                }
+            }
+
+            // Calculate gain and offset using linear regression
+            function calculateGainOffset() {
+                // Get values from inputs
+                const target1 = parseFloat(inputs.target1.value);
+                const measured1 = parseFloat(inputs.measured1.value);
+                const target2 = parseFloat(inputs.target2.value);
+                const measured2 = parseFloat(inputs.measured2.value);
+
+                // Check if all values are valid numbers
+                if (
+                    isNaN(target1) ||
+                    isNaN(measured1) ||
+                    isNaN(target2) ||
+                    isNaN(measured2)
+                ) {
+                    results.rawGain.textContent = "-";
+                    results.correctedGain.textContent = "-";
+                    results.offset.textContent = "-";
+                    return;
+                }
+
+                // Check if target temperatures are different (avoid division by zero)
+                if (target1 === target2) {
+                    results.rawGain.textContent = "Error";
+                    results.correctedGain.textContent = "Error";
+                    results.offset.textContent = "Error";
+                    return;
+                }
+
+                // Show calculation indicator
+                showCalculationIndicator();
+
+                // Linear regression calculations
+                // Gain = (y2 - y1) / (x2 - x1)
+                const rawGain = (measured2 - measured1) / (target2 - target1);
+
+                // Apply gain correction
+                const correctedGain = rawGain + GAIN_CORRECTION;
+
+                // Offset = y1 - (gain * x1)
+                const offset = measured1 - rawGain * target1;
+
+                // Update display with formatted results
+                results.rawGain.textContent = rawGain.toFixed(6);
+                results.correctedGain.textContent = correctedGain.toFixed(6);
+                results.offset.textContent = offset.toFixed(6);
+            }
+
+            // Add event listeners to all inputs for real-time calculation
+            Object.values(inputs).forEach((input) => {
+                input.addEventListener("input", calculateGainOffset);
+                input.addEventListener("change", calculateGainOffset);
+            });
+
+            // Initial calculation (if default values are present)
+            calculateGainOffset();
+
+            // Keyboard shortcuts
+            document.addEventListener("keydown", function (e) {
+                if (e.ctrlKey && e.key === "r") {
+                    e.preventDefault();
+                    // Reset all input fields except default values
+                    inputs.measured1.value = "";
+                    inputs.measured2.value = "";
+                    calculateGainOffset();
+                }
+            });
+        </script>
+    </body>
+</html>
